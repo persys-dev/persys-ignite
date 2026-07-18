@@ -1,0 +1,21 @@
+[Unit]
+Description=Persys Ignite (bootstrap + reconciliation daemon)
+After=network-online.target
+Wants=network-online.target
+Documentation=https://github.com/persys-dev/persys-ignite
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ignite serve --config /etc/persys-ignite/ignite.yaml
+Restart=on-failure
+RestartSec=5
+User=root
+# Ignite needs root to manage systemd units / docker-compose for the
+# control plane and compute-agent it materializes. If you've locked this
+# down with sudo rules instead, adjust User= and add the necessary
+# capabilities/policykit rules.
+Environment=IGNITE_WEBHOOK_SECRET=
+EnvironmentFile=-/etc/persys-ignite/ignite.env
+
+[Install]
+WantedBy=multi-user.target

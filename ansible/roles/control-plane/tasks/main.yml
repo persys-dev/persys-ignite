@@ -1,0 +1,32 @@
+---
+- name: Install Docker Engine + Compose plugin (idempotent; cloud-init may have already done this)
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+  register: apt_result
+  until: apt_result is succeeded
+  retries: 3
+  delay: 5
+
+- name: Ensure Docker is running
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Clone/update persys-cloud
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ clone_dir }}"
+    version: "{{ repo_ref }}"
+    force: true
+    update: true
+
+- name: Run persys-cloud's own docker-compose.yml
+  ansible.builtin.command:
+    cmd: docker compose -f {{ compose_file }} up -d --build
+    chdir: "{{ clone_dir }}"
+  changed_when: true

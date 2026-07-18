@@ -1,0 +1,16 @@
+---
+agent_version: "latest"
+agent_release_repo: "persys-dev/persys-cloud"
+agent_install_dir: "/usr/local/bin"
+agent_config_dir: "/etc/persys"
+agent_user: "persys"
+agent_group: "persys"
+# github.com/persys-dev/persys-cloud has no published GitHub Releases yet.
+# By default the top-level playbook builds compute-agent from source on the
+# control node and sets agent_local_binary automatically; set it yourself
+# to install a binary you built elsewhere, e.g.:
+#   ansible-playbook ... --extra-vars "agent_local_binary=/path/to/compute-agent"
+agent_local_binary: ""
+# Flip to true once persys-cloud starts publishing release binaries, to use
+# the get_url-based download tasks instead of building from source.
+agent_download_release: false

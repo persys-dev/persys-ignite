@@ -1,0 +1,27 @@
+# Rendered by the Persys Ignite `compute-agent` Ansible role.
+# Adjust to match compute-agent's actual config schema in
+# github.com/persys-dev/persys-cloud (persys-scheduler connection details,
+# node labels, resource thresholds, etc.) as that stabilizes; this is a
+# reasonable starting point based on the persys-scheduler/gRPC + mTLS
+# architecture described in the project README.
+
+node:
+  pool: "{{ pool_name | default('default') }}"
+  labels: {}
+
+scheduler:
+  # gRPC endpoint of persys-scheduler this agent registers/heartbeats with.
+  address: "{{ persys_scheduler_address | default('127.0.0.1:7443') }}"
+  tls:
+    mtls: true
+    caFile: /etc/persys/pki/ca.pem
+    certFile: /etc/persys/pki/agent.pem
+    keyFile: /etc/persys/pki/agent-key.pem
+
+resources:
+  # Agent rejects new workloads past this utilization threshold, per the
+  # "system threshold rejection" behavior described in the project docs.
+  maxUtilizationPercent: 80
+
+metrics:
+  address: "0.0.0.0:9102"

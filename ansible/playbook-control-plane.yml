@@ -1,0 +1,17 @@
+---
+# Used by Ignite's "vm" Host Adapter (internal/host/vm.go): once a VM is
+# up and reachable over SSH, this playbook installs Docker inside it,
+# clones persys-cloud, and runs the project's own
+# infra/docker/docker-compose.yml -- i.e. exactly what "container" host
+# mode does on the bare host, just executed inside the VM instead.
+- name: Deploy Persys control plane inside a VM via Docker Compose
+  hosts: all
+  become: true
+  vars:
+    repo_url: "https://github.com/persys-dev/persys-cloud.git"
+    repo_ref: "main"
+    compose_file: "infra/docker/docker-compose.yml"
+    clone_dir: "/opt/persys-cloud"
+
+  roles:
+    - control-plane

@@ -1,0 +1,71 @@
+---
+# Installs, configures, and starts compute-agent on the hosts declared in
+# spec.computePools[].nodes. Invoked automatically by Ignite's `ansible`
+# baremetal provider (internal/provider/ansible) with:
+#
+#   ansible-playbook -i <generated-inventory>.ini playbook-compute-agent.yml \
+#     --extra-vars "agent_image=... agent_version=... pool_name=..."
+#
+# It can also be run by hand for manual provisioning -- see
+# docs/ANSIBLE_PROVISIONING.md.
+#
+# NOTE: github.com/persys-dev/persys-cloud has no published GitHub Releases
+# yet, so this playbook builds compute-agent from source on the Ansible
+# control node (localhost) by default, then ships the resulting binary to
+# each target host. Once release artifacts are published, switch to the
+# `agent_download_release: true` var to fetch a prebuilt binary instead.
+- name: Build compute-agent from source (control node)
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    agent_version: "latest"
+    build_dir: "{{ playbook_dir }}/.build/persys-cloud"
+  tasks:
+    - name: Skip build if a local binary or release download was explicitly requested
+      ansible.builtin.set_fact:
+        skip_build: "{{ (agent_local_binary is defined and agent_local_binary | length > 0) or (agent_download_release | default(false)) }}"
+
+    - name: Clone/update persys-cloud (with compute-agent submodule)
+      ansible.builtin.git:
+        repo: "https://github.com/persys-dev/persys-cloud.git"
+        dest: "{{ build_dir }}"
+        version: "{{ 'main' if agent_version == 'latest' else agent_version }}"
+        recursive: true
+        update: true
+      when: not skip_build
+
+    - name: Build compute-agent binary
+      ansible.builtin.command:
+        cmd: go build -o {{ playbook_dir }}/.build/compute-agent .
+        chdir: "{{ build_dir }}/compute-agent"
+      environment:
+        CGO_ENABLED: "0"
+        GOOS: linux
+        GOARCH: amd64
+      when: not skip_build
+      changed_when: true
+
+    - name: Point install role at the freshly built binary
+      ansible.builtin.set_fact:
+        built_binary_path: "{{ playbook_dir }}/.build/compute-agent"
+      when: not skip_build
+
+- name: Install and configure Persys compute-agent
+  hosts: all
+  become: true
+  vars:
+    agent_version: "latest"
+    agent_release_repo: "persys-dev/persys-cloud"
+    agent_install_dir: "/usr/local/bin"
+    agent_config_dir: "/etc/persys"
+    agent_user: "persys"
+    agent_download_release: false
+    # Falls back to whatever the localhost build play produced, unless the
+    # operator passed --extra-vars agent_local_binary=/path/explicitly.
+    agent_local_binary: "{{ agent_local_binary | default(hostvars['localhost'].built_binary_path | default('')) }}"
+
+  roles:
+    - compute-agent
+

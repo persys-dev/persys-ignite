@@ -1,0 +1,41 @@
+# Managed by Persys Ignite. This file is the GitOps source of truth:
+# commit changes here and Ignite will reconcile the running cluster to match.
+# Schema reference: docs/CONFIGURATION.md in github.com/persys-dev/persys-cloud.
+
+apiVersion: ignite.persys.dev/v1
+kind: Cluster
+metadata:
+  name: persys-dev-cluster
+spec:
+  mode: aio
+  host:
+    mode: auto
+    resources:
+      controlPlane:
+        cpu: 4
+        memory: 8Gi
+  controlPlane:
+    replicas: 1
+    version: v0.2.0
+    storageClass: local-path
+  computePools:
+  - name: default
+    replicas: 1
+    hardwareClass: standard
+    agent:
+      image: persys/compute-agent
+      version: latest
+  providers:
+    virtualization: libvirt
+    baremetal: anvil-mock
+  gitops:
+    reconcileInterval: 60s
+    autoUpgrade: true
+    upstreamRepo: https://github.com/persys-dev/persys-cloud
+    webhook:
+      enabled: true
+      port: 8080
+      secretRef: vault:secret/ignite/webhook
+  recovery:
+    enabled: true
+    backupInterval: 4h

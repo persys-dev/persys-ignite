@@ -1,0 +1,14 @@
+# Example static inventory for the Persys Ignite "ansible" baremetal
+# provider. You normally do NOT hand-write this file: Ignite generates one
+# automatically at runtime (under <workDir>/ansible-run/inventory-<pool>.ini)
+# from spec.computePools[].nodes in cluster.yaml.
+#
+# This file is provided so you can test the playbook directly with
+# `ansible-playbook -i inventory.ini.example playbook-compute-agent.yml`
+# before wiring it up through Ignite, or so you can see the format Ignite
+# produces.
+
+[default]
+node-1 ansible_host=10.0.0.11 ansible_user=ubuntu ansible_port=22
+node-2 ansible_host=10.0.0.12 ansible_user=ubuntu ansible_port=22
+node-3 ansible_host=10.0.0.13 ansible_user=ubuntu ansible_port=22 ansible_ssh_private_key_file=/home/ops/.ssh/persys_ed25519

@@ -1,0 +1,68 @@
+# Example: HA (3-node control plane) cluster using the `ansible` baremetal
+# provider against pre-provisioned hosts (no Persys Anvil yet -- see
+# docs/ANSIBLE_PROVISIONING.md). Generated as a starting point via:
+#
+#   ignite init --dir . --mode ha --name persys-prod-cluster \
+#     --repo-url <your-fleet-repo> --baremetal-provider ansible
+#
+# Edit the node lists below to match your real hosts before running
+# `ignite bootstrap`.
+
+apiVersion: ignite.persys.dev/v1
+kind: Cluster
+metadata:
+  name: persys-prod-cluster
+spec:
+  mode: ha
+  host:
+    mode: auto
+    resources:
+      controlPlane:
+        cpu: 4
+        memory: 8Gi
+  controlPlane:
+    replicas: 3
+    version: v0.2.0
+    storageClass: local-path
+  computePools:
+    - name: default
+      replicas: 3
+      hardwareClass: standard
+      agent:
+        image: persys/compute-agent
+        version: latest
+      # Required for the 'ansible' provider: at least `replicas` real hosts,
+      # reachable over SSH by the user/key given here (or the ansible
+      # provider's defaults).
+      nodes:
+        - name: node-1
+          host: 10.0.0.11
+          user: ubuntu
+        - name: node-2
+          host: 10.0.0.12
+          user: ubuntu
+        - name: node-3
+          host: 10.0.0.13
+          user: ubuntu
+          sshKeyPath: /home/ops/.ssh/persys_ed25519
+    - name: gpu
+      replicas: 0 # scale up once GPU hosts are enrolled below
+      hardwareClass: nvidia-a100
+      agent:
+        image: persys/compute-agent
+        version: latest
+      nodes: [] # add GPU hosts here, then bump replicas
+  providers:
+    virtualization: libvirt # not yet implemented for HA VM provisioning; see internal/provider/libvirt
+    baremetal: ansible
+  gitops:
+    reconcileInterval: 60s
+    autoUpgrade: true
+    upstreamRepo: https://github.com/persys-dev/persys-cloud
+    webhook:
+      enabled: true
+      port: 8080
+      secretRef: vault:secret/ignite/webhook
+  recovery:
+    enabled: true
+    backupInterval: 4h
